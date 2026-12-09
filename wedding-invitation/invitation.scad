@@ -522,3 +522,7 @@ if (part == "snap_cutaway") difference() {
     }
     translate([-20, 0, -5]) cube([40, 20, 20]);
 }
+
+// for test_coupon.scad, which reuses these modules
+function inv_seal() = seal_c;
+function inv_stud() = stud_c;

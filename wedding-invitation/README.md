@@ -50,6 +50,13 @@ Every printed strand is at least about 0.45 mm wide, so it prints with a 0.4 mm 
 - `invitation.scad`: editable source (wording, panel sizes, card size)
 - `tools/build.sh`: rebuilds the STLs. `tools/previews.sh` rebuilds the images. `tools/glyph_widths.py` regenerates the letter-width table.
 
+## Test print first
+`stl/test_coupon.stl` is a 64 × 93 mm coupon that takes about 30 minutes to print and contains every tricky feature:
+a corner of the lace border, a patch of the flap lace, the raised outlines, lettering at 3.3 / 2.5 / 2.0 mm,
+one living hinge, and the lace medallion snap. Print it with exactly the settings you plan to use for the invitation.
+To try the snap, fold the top panel down along the hinge and press the medallion until it clicks.
+`tools/build_test.sh` rebuilds it.
+
 ## Printing
 - **Bed:** the sheet is 166 × 247 mm, so it fits 250 × 250 mm and 256 × 256 mm beds. Print it as exported, **inside face down**. No supports are needed.
 - **Material:** PETG is best for the two fold hinges. PLA works if you make the first folds slowly. Warming the hinge with a hair dryer helps.
