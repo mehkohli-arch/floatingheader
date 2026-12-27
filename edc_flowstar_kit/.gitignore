@@ -1,0 +1,6 @@
+# generated outputs (rebuild with the scripts)
+__pycache__/
+*.stl
+*.3mf
+source_scripts/*/
+!source_scripts/ref_images/
