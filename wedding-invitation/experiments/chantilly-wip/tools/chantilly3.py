@@ -283,7 +283,7 @@ TEXT = box(-X + LW, y2a + FR, X - LW, y2b - FR)
 SOLID = U(TEXT, circ(SC, SR + 0.01, 96),
           box(-X - 3, y1b - FR, X + 3, y1b + 1), box(-X - 3, y2a - 1, X + 3, y2a + FR),
           box(-X - 3, y2b - FR, X + 3, y2b + 1), box(-X - 3, y3a - 1, X + 3, y3a + FR),
-          circ(STUD, 5.6), *[stroke([a, b], 3.2) for a, b in SLITS]).intersection(BODY)
+          circ(STUD, 5.6)).intersection(BODY)     # no card slits: the front stays all lace
 
 
 # ======================= compositions =======================
