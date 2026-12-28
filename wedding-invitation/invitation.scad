@@ -40,9 +40,9 @@ caps_font   = "Cinzel";
 
 // ---------------- page ----------------
 PW  = 165;      // page width = folded envelope width (6.5 in)
-P1h = 86;       // bottom panel
-P2h = 90;       // middle panel = folded envelope height (3.5 in)
-P3h = 63;       // top flap, to the tip
+P1h = 73.5;     // bottom panel   (whole sheet 165 x 214 mm: fits a 220 x 220 bed)
+P2h = 78;       // middle panel = folded envelope height (about 3 in)
+P3h = 55;       // top flap, to the tip
 P3rect = 0;     // straight part of the flap before the point
 g1  = 2.5;      // hinge gaps; fold 2 is wider because it wraps over P1
 g2  = 5.0;
@@ -58,7 +58,7 @@ Ytot = y3t;
 seal_r = 13.5;  seal_c = [0, y3t - seal_r];   // lace medallion at the flap tip
 
 // paper details card, tucked into four corner slits on P1
-insert_w = 127;  insert_h = 63.5;   // 5 x 2.5 in
+insert_w = 120;  insert_h = 48;     // about 4 3/4 x 1 7/8 in
 slit_d = 8;      // how far each corner tucks in
 
 // ---------------- lace ----------------
@@ -487,7 +487,7 @@ if (part == "layer_seal")  to_print() button3d();
 if (part == "layer_stud")  to_print() stud3d();
 if (part == "layer_cord")  to_print() translate([0,0,T - 0.01]) linear_extrude(cord_h + 0.01) clean() cordonnet();
 if (part == "layer_face") to_print() linear_extrude(deboss) difference() { sheet2d(); engraved(); translate(seal_c) circle(d=lead_d, $fn=40); }
-if (part == "layer_main") to_print() translate([0,0,deboss - 0.02]) linear_extrude(T - deboss + 0.02) sheet2d();
+if (part == "layer_main") to_print() translate([0,0,deboss - 0.05]) linear_extrude(T - deboss + 0.05) sheet2d();
 if (part == "layer_hinge") to_print() linear_extrude(hinge_t) hinges2d();
 if (part == "inlay") to_print() linear_extrude(deboss) intersection() { engraved(); sheet2d(); }
 

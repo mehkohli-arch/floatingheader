@@ -2,11 +2,11 @@
 
 One 3D-printed lace sheet that **folds into its own envelope** and **opens into a full-page invitation**.
 
-- **Folded:** 6½ × 3½ in (165 × 90 mm), about the size of a #6¾ envelope, closed with a lace medallion that snaps shut.
-- **Opened:** a 6½ × 9¾ in page (166 × 247 mm) with a Chantilly-style lace border on every outer edge. It has three panels:
+- **Folded:** about 6½ × 3 in (165 × 78 mm), closed with a lace medallion that snaps shut.
+- **Opened:** a 6½ × 8½ in page (166 × 215 mm, sized to fit a 220 × 220 mm bed) with a Chantilly-style lace border on every outer edge. It has three panels:
   - **Top flap:** the pointed flap, with the lace running up both sides to a round tip where the seal sits.
   - **Middle panel:** six short lines of small, evenly spaced gold capitals with one script "&" and a gold hairline, surrounded by plenty of white space.
-  - **Bottom panel:** four corner slits hold a **5 × 2½ in paper details card**.
+  - **Bottom panel:** four corner slits hold a **paper details card about 4¾ × 1⅞ in (120 × 48 mm)**.
 
 | Closed | Opened | Medallion snap | Lace close-up |
 |---|---|---|---|
@@ -59,18 +59,19 @@ To try the snap, fold the top panel down along the hinge and press the medallion
 `tools/build_test.sh` rebuilds it.
 
 ## Printing in TPU 95A with OrcaSlicer
-These are starting settings for SUNLU TPU 95A, 1.75 mm, on a 0.4 mm nozzle. Check the ranges printed on your spool's label,
+These are starting settings for SUNLU TPU 95A, 1.75 mm, on a **Creality Ender 3 V3 SE** with its stock 0.4 mm nozzle.
+In Orca, choose the *Creality Ender-3 V3 SE 0.4 nozzle* printer profile. Check the ranges printed on your spool's label,
 because SUNLU's standard and High Speed TPU 95A use different temperatures.
 Change one setting at a time on the test coupon.
 
 **Before printing**
 - **Dry the filament:** 4 to 6 hours at 50 to 60 °C in a filament dryer, or in an oven at its lowest setting. Damp TPU strings badly, and strings will fill the lace holes.
-- **Bed size:** the invitation sheet is 166 × 247 mm, so it needs a bed of at least 250 × 250 mm.
+- **Bed size:** the invitation sheet is 166 × 215 mm, so it fits the Ender 3 V3 SE's 220 × 220 mm bed with a few millimetres to spare. Turn off the skirt and brim, or set the skirt 1 mm away, so they stay on the bed.
 - **Orientation:** import the STL as-is. The inside face goes down, and no supports are needed.
-- **Bed release:** TPU can bond too strongly to smooth PEI and tear it, so wipe on a thin layer of glue stick first.
-  Textured PEI usually releases TPU cleanly. Let the bed cool, then peel the print off slowly.
-- **Extruder type:** a direct-drive extruder is strongly recommended for TPU 95A. A Bowden-tube extruder can work,
-  but it needs very slow speeds, and fine lace is the hardest case for it.
+- **Bed release:** the Ender 3 V3 SE's stock textured sheet usually releases TPU well once it cools. If a print sticks too hard,
+  wipe on a thin layer of glue stick before the next one. Flex the sheet and peel the lace off slowly.
+- **Extruder:** the Ender 3 V3 SE feeds filament directly into the hot end (direct drive), which suits TPU.
+  Keep the speeds below slow anyway, because fine lace in TPU strings easily.
 
 **Filament settings** (start from Orca's *Generic TPU* profile, then change these)
 
