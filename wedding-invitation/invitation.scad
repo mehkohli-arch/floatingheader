@@ -426,15 +426,21 @@ module hinges2d() {
 //    │  button    │ 3.8  button top (stepped edge)
 //    │  ┌──────┐  │ 3.2  socket roof
 //    │  │chamb.│  │ 2.5  chamber  Ø3.9
-//    │ ─┘ neck └─ │ 2.0  neck     Ø2.9  <- the stud's head snaps past this
+//    │ ─┘ neck └─ │ 2.0  neck     (see below)  <- the stud's head snaps past this
 //    │  │ bore │  │      bore     Ø3.6  (Ø4.4 lead-in at the very bottom)
 //    └──┘      └──┘ 0
-//              ▲  stud on the bottom panel: stem Ø2.6, head Ø3.6, split 0.7
+//              ▲  stud on the bottom panel: TPU: solid, stem Ø2.8, head Ø3.5, neck Ø3.0
+//                                           rigid: split 0.7, stem Ø2.6, head Ø3.6, neck Ø2.9
 // ============================================================================
 hub_r = 6.5;  hub_top = 3.8;  relief_top = 4.2;
-bore_d = 3.6;   lead_d = 4.4;   neck_d = 2.9;  neck_z = [2.0, 2.5];
+// material: "tpu" (flexible, e.g. TPU 95A) or "rigid" (PLA / PETG).
+// Rigid plastic needs a split stud that flexes like a spring clip; in TPU the
+// rubber itself gives, so the stud is a solid mushroom with a gentler grip.
+material = "tpu";
+tpu = material == "tpu";
+bore_d = 3.6;   lead_d = 4.4;   neck_d = tpu ? 3.0 : 2.9;  neck_z = [2.0, 2.5];
 chamb_d = 3.9;  chamb_z = [2.5, 3.2];
-stem_d = 2.6;   stem_h = 2.6;   head_d = 3.6;  slot_w = 0.7;
+stem_d = tpu ? 2.8 : 2.6;   stem_h = 2.6;   head_d = tpu ? 3.5 : 3.6;  slot_w = tpu ? 0 : 0.7;
 // where the medallion lands on the bottom panel once both folds are closed
 stud_c = [0, 2*(y1b + g1/2) - (2*(y2b + g2/2) - seal_c[1])];
 
@@ -474,7 +480,7 @@ module stud3d() translate([stud_c[0], stud_c[1], T - 0.01]) difference() {
         translate([0,0,stem_h]) cylinder(d1=stem_d, d2=head_d, h=0.2, $fn=40);
         translate([0,0,stem_h + 0.2]) cylinder(d1=head_d, d2=2.3, h=0.55, $fn=40);
     }
-    translate([-slot_w/2, -5, stem_h - 1.2]) cube([slot_w, 10, 5]);     // split so the head can squeeze
+    if (slot_w > 0) translate([-slot_w/2, -5, stem_h - 1.2]) cube([slot_w, 10, 5]);   // split (rigid only)
 }
 
 if (part == "layer_seal")  to_print() button3d();

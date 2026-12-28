@@ -14,11 +14,12 @@ One 3D-printed lace sheet that **folds into its own envelope** and **opens into 
 
 ## The lace medallion snap
 The flap tip is a round openwork lace medallion, a little doily. Its raised center button carries the M & M
-and hides a socket with a narrow neck. A split stud stands about 3.3 mm up from the outside of the bottom panel.
+and hides a socket with a narrow neck. A stud stands about 3.3 mm up from the outside of the bottom panel.
 When you fold the flap down, the stud **clicks** into the button. Pull the medallion up firmly to open it.
-The clearances are in the LACE MEDALLION SNAP section of `invitation.scad`:
-- Neck Ø2.9 mm against a Ø3.6 mm head with a 0.7 mm split.
-- If your printer makes the snap too tight, raise `neck_d` by 0.1 mm. If it's too loose, lower it by 0.1 mm.
+The settings are in the LACE MEDALLION SNAP section of `invitation.scad`. `material` picks the version:
+- `"tpu"` (the default): a solid mushroom stud, Ø3.5 mm head through a Ø3.0 mm neck. The rubber itself gives.
+- `"rigid"` (PLA / PETG): a split stud, Ø3.6 mm head through a Ø2.9 mm neck, with a 0.7 mm split that flexes like a spring clip.
+- If the snap is too tight, raise `neck_d` by 0.1 mm. If it's too loose, lower it by 0.1 mm.
 
 ## The lace
 The border is built the way real Chantilly-style lace is, working from the outer edge inward:
@@ -57,11 +58,57 @@ one living hinge, and the lace medallion snap. Print it with exactly the setting
 To try the snap, fold the top panel down along the hinge and press the medallion until it clicks.
 `tools/build_test.sh` rebuilds it.
 
-## Printing
-- **Bed:** the sheet is 166 × 247 mm, so it fits 250 × 250 mm and 256 × 256 mm beds. Print it as exported, **inside face down**. No supports are needed.
-- **Material:** PETG is best for the two fold hinges. PLA works if you make the first folds slowly. Warming the hinge with a hair dryer helps.
-- **Settings:** 0.4 mm nozzle, 0.2 mm layers (the hinges are the first two layers, 0.4 mm), 100% infill, Arachne / variable line width. Turn on **ironing** for the top surface, because that becomes the outside of the envelope.
-- **Gold lettering:** with an AMS / MMU, load both STLs as one object and assign gold to the inlay. On a one-colour printer, skip the inlay and rub gold wax (for example Rub 'n Buff) into the lettering and over the raised outlines.
+## Printing in TPU 95A with OrcaSlicer
+These are starting settings for SUNLU TPU 95A, 1.75 mm, on a 0.4 mm nozzle. Check the ranges printed on your spool's label,
+because SUNLU's standard and High Speed TPU 95A use different temperatures.
+Change one setting at a time on the test coupon.
+
+**Before printing**
+- **Dry the filament:** 4 to 6 hours at 50 to 60 °C in a filament dryer, or in an oven at its lowest setting. Damp TPU strings badly, and strings will fill the lace holes.
+- **Bed size:** the invitation sheet is 166 × 247 mm, so it needs a bed of at least 250 × 250 mm.
+- **Orientation:** import the STL as-is. The inside face goes down, and no supports are needed.
+- **Bed release:** TPU can bond too strongly to smooth PEI and tear it, so wipe on a thin layer of glue stick first.
+  Textured PEI usually releases TPU cleanly. Let the bed cool, then peel the print off slowly.
+- **Extruder type:** a direct-drive extruder is strongly recommended for TPU 95A. A Bowden-tube extruder can work,
+  but it needs very slow speeds, and fine lace is the hardest case for it.
+
+**Filament settings** (start from Orca's *Generic TPU* profile, then change these)
+
+| Setting | Value |
+|---|---|
+| Nozzle temperature | 210 °C, and 215 °C for the first layer |
+| Bed temperature | 50 °C |
+| Max volumetric speed | 3.5 mm³/s |
+| Fan | 0 % for the first layer, then 80 to 100 % |
+| Retraction length (filament override) | 0.8 mm (direct drive) |
+| Retraction speed | 30 mm/s |
+| Z-hop | 0, because Z-hop makes TPU string |
+| Wipe while retracting | off |
+
+**Process settings**
+
+| Setting | Value | Why |
+|---|---|---|
+| Layer height / first layer height | **0.2 / 0.2 mm** | The hinges are exactly 2 layers and the engraving exactly 3. |
+| Wall generator | **Arachne** | Prints the 0.55 to 0.65 mm lace strands and raised outlines. |
+| Wall loops | 2 | |
+| Sparse infill density | 100 % | |
+| First layer speed | 15 mm/s | |
+| Outer / inner wall speed | 20 / 25 mm/s | |
+| Infill / top surface speed | 30 / 20 mm/s | |
+| Travel speed | 150 mm/s | Fast travel means less oozing across the net holes. |
+| Avoid crossing walls | **on** | Keeps travel moves inside the strands, so fewer strings. |
+| Elephant foot compensation | 0.15 mm | Stops the first layer from closing the tiny holes and lettering. |
+| Ironing | **off** | TPU irons poorly, so the outside surface is left as printed. |
+| Seam position | Aligned | |
+
+**What's different in TPU**
+- **Hinges:** TPU is ideal for the folds. The hinges flex indefinitely without cracking.
+- **Feel:** the whole piece comes out soft and drapey, much more like real lace than stiff plastic.
+  If you want a stiffer page, raise `T` in `invitation.scad` from 1.2 to 1.6 mm.
+- **Gold lettering:** most automatic multi-filament units, such as the Bambu AMS, can't feed soft TPU, so the two-colour inlay is impractical.
+  You can instead add a manual filament change in Orca at a chosen layer (right-click the layer slider, then *Add pause* or *Change filament*).
+  Or rub gold wax (for example Rub 'n Buff) into the engraved lettering after printing.
 
 ## Folding
 1. Tuck the corners of the paper details card into the four slits on the bottom panel.
