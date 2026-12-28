@@ -40,26 +40,26 @@ script_font = "Great Vibes";
 caps_font   = "Cinzel";
 
 // ---------------- page ----------------
-PW  = 165;      // page width = folded envelope width (6.5 in)
-P1h = 73.5;     // bottom panel   (whole sheet 165 x 214 mm: fits a 220 x 220 bed)
-P2h = 78;       // middle panel = folded envelope height (about 3 in)
-P3h = 55;       // top flap, to the tip
+PW  = 125;      // page width = folded envelope width (about 4.9 in)
+P1h = 56;       // bottom panel   (whole sheet about 126 x 163 mm)
+P2h = 59;       // middle panel = folded envelope height (about 2.3 in)
+P3h = 42;       // top flap, to the tip
 P3rect = 0;     // straight part of the flap before the point
 g1  = 2.5;      // hinge gaps; fold 2 is wider because it wraps over P1
 g2  = 5.0;
-T       = 1.2;  // sheet thickness
+T       = 1.0;  // sheet thickness (5 layers)
 hinge_t = 0.4;  // living hinge = first two layers (0.2 mm each)
 deboss  = 0.6;  // engraving depth on the inside face
-text_grow = 0.16;   // keeps the small capitals printable
+text_grow = 0.18;   // keeps the small capitals printable
 
 y1a = 0;          y1b = P1h;
 y2a = P1h + g1;   y2b = y2a + P2h;
 y3a = y2b + g2;   y3r = y3a + P3rect;   y3t = y3a + P3h;
 Ytot = y3t;
-seal_r = 13.5;  seal_c = [0, y3t - seal_r];   // lace medallion at the flap tip
+seal_r = 10.5;  seal_c = [0, y3t - seal_r];   // lace medallion at the flap tip
 
 // paper details card, tucked into four corner slits on P1
-insert_w = 120;  insert_h = 48;     // about 4 3/4 x 1 7/8 in
+insert_w = 92;   insert_h = 36;     // about 3 5/8 x 1 3/8 in
 slit_d = 8;      // how far each corner tucks in
 
 // ---------------- lace ----------------
@@ -68,7 +68,7 @@ slit_d = 8;      // how far each corner tucks in
 //   sr .. lace_w   fine net with garland swags, open flowers, leaves and buds
 //   lace_w         solid cordonnet line, then a beaded row of tiny holes
 sr      = 5.2;       // scallop radius (= scallop depth)
-lace_w  = 17;        // total border width
+lace_w  = 13;        // total border width
 unit    = 10.8;      // scallop pitch (stretched to fit each edge exactly)
 rose_r  = 8;         // corner rosettes
 hex_p = 2.25;  hex_hole = 1.62;   // ~0.63 mm threads
@@ -464,12 +464,13 @@ module cordonnet_old() intersection() {
 // one script ampersand, a single hairline. Everything else is white space.
 module lettering() offset(r=text_grow) {
     c2 = (y2a + y2b)/2;
-    caps(line_top,      2.0, c2 + 21,   0.95);
-    caps(upper(name_1), 3.3, c2 + 12.5, 1.25);
-    txt("&",            6.5, c2 + 5,    script_font);
-    caps(upper(name_2), 3.3, c2 - 2,    1.25);
-    caps(line_date,     2.5, c2 - 15.5, 1.1);
-    caps(line_loc,      2.0, c2 - 21.5, 0.85);
+    // Cinzel cap height is about 0.95 x size: every line keeps caps >= 2.2 mm
+    caps(line_top,      2.35, c2 + 17,   0.42);
+    caps(upper(name_1), 3.0,  c2 + 9.5,  0.9);
+    txt("&",            5.5,  c2 + 3.6,  script_font);
+    caps(upper(name_2), 3.0,  c2 - 2.6,  0.9);
+    caps(line_date,     2.4,  c2 - 12.2, 0.8);
+    caps(line_loc,      2.35, c2 - 17.6, 0.36);
 }
 // evenly letter-spaced capitals: each glyph placed by its real advance width
 em_k = 1.3563;   // OpenSCAD text(size=1) em width in mm, measured
@@ -488,7 +489,7 @@ module monogram2d(k=1) scale(k) {
 function upper(t) = chr([for (c=t) let(o=ord(c)) (o>=97 && o<=122) ? o-32 : o]);
 module engraved() {
     lettering();
-    translate([0, (y2a + y2b)/2 - 9.5]) square([12, 0.5], center=true);
+    translate([0, (y2a + y2b)/2 - 7.4]) square([10, 0.55], center=true);
 }
 
 // ============================================================================
@@ -516,37 +517,37 @@ module hinges2d() {
 //    ┌────────────┐ 4.2  monogram raised on the button
 //    │  button    │ 3.8  button top (stepped edge)
 //    │  ┌──────┐  │ 3.2  socket roof
-//    │  │chamb.│  │ 2.5  chamber  Ø3.9
-//    │ ─┘ neck └─ │ 2.0  neck     (see below)  <- the stud's head snaps past this
+//    │  │chamb.│  │ 2.2  chamber  Ø3.9  (stud top 3.0: 0.2 clear of the roof)
+//    │ ─┘ neck └─ │ 1.8  neck Ø3.0, 1.8-2.2 (two whole layers)  <- the stud's head snaps past this
 //    │  │ bore │  │      bore     Ø3.6  (Ø4.4 lead-in at the very bottom)
 //    └──┘      └──┘ 0
 //              ▲  stud on the bottom panel: TPU: solid, stem Ø2.8, head Ø3.5, neck Ø3.0
 //                                           rigid: split 0.7, stem Ø2.6, head Ø3.6, neck Ø2.9
 // ============================================================================
-hub_r = 6.5;  hub_top = 3.8;  relief_top = 4.2;
+hub_r = 5.6;  hub_top = 3.8;  relief_top = 4.2;
 // material: "tpu" (flexible, e.g. TPU 95A) or "rigid" (PLA / PETG).
 // Rigid plastic needs a split stud that flexes like a spring clip; in TPU the
 // rubber itself gives, so the stud is a solid mushroom with a gentler grip.
 material = "tpu";
 tpu = material == "tpu";
-bore_d = 3.6;   lead_d = 4.4;   neck_d = tpu ? 3.0 : 2.9;  neck_z = [2.0, 2.5];
-chamb_d = 3.9;  chamb_z = [2.5, 3.2];
-stem_d = tpu ? 2.8 : 2.6;   stem_h = 2.6;   head_d = tpu ? 3.5 : 3.6;  slot_w = tpu ? 0 : 0.7;
+bore_d = 3.6;   lead_d = 4.4;   neck_d = tpu ? 3.0 : 2.9;  neck_z = [1.8, 2.2];
+chamb_d = 3.9;  chamb_z = [2.2, 3.2];
+stem_d = tpu ? 2.8 : 2.6;   stem_h = 2.4;   head_d = tpu ? 3.5 : 3.6;  slot_w = tpu ? 0 : 0.7;
 // where the medallion lands on the bottom panel once both folds are closed
 stud_c = [0, 2*(y1b + g1/2) - (2*(y2b + g2/2) - seal_c[1])];
 
 module medallion(mode) translate(seal_c) {
     if (mode=="disc") { circle(seal_r, $fn=96); for (a=[0:12:359]) translate(seal_r*[cos(a), sin(a)]) circle(0.62, $fn=12); }
     if (mode=="holes") {
-        for (a=[0:30:359]) rotate(a + 15) translate([hub_r + 0.8, 0]) teardrop(2.6, 0.7, 1.3);
-        for (a=[0:15:359]) translate(11.7*[cos(a), sin(a)]) circle(d=0.75, $fn=12);
+        for (a=[0:30:359]) rotate(a + 15) translate([hub_r + 0.75, 0]) teardrop(1.7, 0.7, 1.15);
+        for (a=[0:20:359]) translate((seal_r - 1.45)*[cos(a), sin(a)]) circle(d=0.8, $fn=12);
         circle(d=bore_d, $fn=40);
     }
 }
 // monogram raised on the button, drawn rotated 180 deg so it reads upright
 // once the flap is folded down
 module button_art() translate(seal_c) rotate(180) mirror([1,0]) {
-    offset(r=0.06) monogram2d(0.6);
+    offset(r=0.08) monogram2d(0.55);
     difference() { circle(hub_r - 0.7); circle(hub_r - 1.15); }
 }
 module button3d() difference() {
@@ -569,7 +570,7 @@ module stud3d() translate([stud_c[0], stud_c[1], T - 0.01]) difference() {
     union() {
         cylinder(d=stem_d, h=stem_h + 0.01, $fn=40);
         translate([0,0,stem_h]) cylinder(d1=stem_d, d2=head_d, h=0.2, $fn=40);
-        translate([0,0,stem_h + 0.2]) cylinder(d1=head_d, d2=2.3, h=0.55, $fn=40);
+        translate([0,0,stem_h + 0.2]) cylinder(d1=head_d, d2=2.3, h=0.4, $fn=40);
     }
     if (slot_w > 0) translate([-slot_w/2, -5, stem_h - 1.2]) cube([slot_w, 10, 5]);   // split (rigid only)
 }

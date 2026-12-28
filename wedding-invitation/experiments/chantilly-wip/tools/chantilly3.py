@@ -253,10 +253,10 @@ def rose(c, R):
 P1 = box(-X, 0, X, y1b); P2 = box(-X, y2a, X, y2b)
 P3 = U(box(-X, y3a, X, y3a + 0.01), circ(SC, SR, 64)).convex_hull
 vL, vR = np.array(P["vdirL"]), np.array(P["vdirR"]); tL, tR = np.array(P["vtanL"]), np.array(P["vtanR"])
-ROSE_R = 8.0
+ROSE_R = 6.5
 corners = [np.array([-X + ROSE_R, ROSE_R]), np.array([X - ROSE_R, ROSE_R])]
 GAPS = U(box(-X - 9, y1b, X + 9, y2a), box(-X - 9, y2b, X + 9, y3a))
-SCAL_U, SCAL_D = 13.0, 3.6
+SCAL_U, SCAL_D = 12.5, 3.0
 
 
 class Run:
@@ -287,7 +287,7 @@ class Run:
         return math.degrees(math.atan2(self.u[1], self.u[0]))
 
 
-MG = 21.0
+MG = 16.0
 runs = [Run((-X, 0), (X, 0), 2 * ROSE_R, 2 * ROSE_R, (0, 30)),
         Run((-X, 0), (-X, y1b), 2 * ROSE_R, 0, (0, 40)), Run((X, 0), (X, y1b), 2 * ROSE_R, 0, (0, 40)),
         Run((-X, y2a), (-X, y2b), 0, 0, (0, y2a + 40)), Run((X, y2a), (X, y2b), 0, 0, (0, y2a + 40)),
@@ -334,7 +334,7 @@ TEXT = box(-X + LW, y2a + FR, X - LW, y2b - FR)
 SOLID = U(TEXT, circ(SC, SR + 0.01, 96),
           box(-X - 3, y1b - FR, X + 3, y1b + 1), box(-X - 3, y2a - 1, X + 3, y2a + FR),
           box(-X - 3, y2b - FR, X + 3, y2b + 1), box(-X - 3, y3a - 1, X + 3, y3a + FR),
-          circ(STUD, 5.6)).intersection(BODY)     # no card slits: the front stays all lace
+          circ(STUD, 4.6)).intersection(BODY)     # no card slits: the front stays all lace
 
 
 # ======================= compositions =======================
@@ -342,11 +342,11 @@ def border(r):
     mots = []
     inward = r.ga(90)
     for i, xc in enumerate(r.cx()):
-        c = r.gp((xc, 6.9))
-        mots.append(flower(c, 4.7, 5, rot=inward + 180 + 36))
-    # vine with leaves and buds along the inner part of the band
+        c = r.gp((xc, 5.7))
+        mots.append(flower(c, 4.1, 5, rot=inward + 180 + 36))
+    # (the smaller page has no vine row: flowers in the scallops, net, footing)
     xa, xb = (r.Uu * 0.5, r.L - r.Uu * 0.5 + (r.tail * 0.7 if r.tail else 0))
-    if xb > xa + 2:
+    if False:
         xs = np.arange(xa, xb + 1e-6, 0.4)
         yv = lambda x: 13.2 + 0.9 * math.sin(2 * math.pi * (x - xa) / r.Uu)
         mots.append(vine([r.gp((x, yv(x))) for x in xs]))
@@ -365,25 +365,24 @@ def border(r):
 
 
 def corner(c):
-    return [flower(c, 5.4, 6, rot=0)], circ(c, ROSE_R, 96), None, (tuple(c), 0)
+    return [flower(c, 4.6, 6, rot=0)], circ(c, ROSE_R, 96), None, (tuple(c), 0)
 
 
-FC = np.array([0.0, y3a + 12.4])
+FC = np.array([0.0, y3a + 9.6])
 
 
 def flap():
-    mots = [rose(FC, 7.8)]
+    mots = [rose(FC, 6.4)]
     for s in (-1, 1):
-        mots.append(leaf(FC + np.array([s * 6.3, -3.6]), 90 - s * 100, 12.0, 5.2, veins=5))
-        mots.append(leaf(FC + np.array([s * 4.8, 4.6]), 90 - s * 48, 7.0, 3.4, veins=3))
-        pts = [FC + np.array([s * (7.0 + t), -4.8 + 3.0 * math.sin(t / 30 * math.pi)]) for t in np.arange(0, 30.2, 0.4)]
+        mots.append(leaf(FC + np.array([s * 5.0, -2.8]), 90 - s * 100, 9.4, 4.6, veins=5))
+        mots.append(leaf(FC + np.array([s * 3.8, 3.6]), 90 - s * 48, 5.6, 3.0, veins=3))
+        pts = [FC + np.array([s * (5.6 + t), -3.7 + 2.3 * math.sin(t / 22 * math.pi)]) for t in np.arange(0, 22.2, 0.4)]
         mots.append(vine(pts))
-        mots.append(flower(pts[-1] + np.array([s * 4.2, 0.6]), 4.3, 5, rot=90))
-        for t, up in ((11, 1), (19.5, -1)):
+        mots.append(flower(pts[-1] + np.array([s * 3.7, 0.5]), 3.9, 5, rot=90))
+        for t, up in ((8.4, 1), (15.2, -1)):
             q = pts[int(t / 0.4)]
-            mots.append(leaf(q, (50 if up > 0 else -50) if s > 0 else (130 if up > 0 else 230), 5.0, 2.6, veins=3))
-        mots.append(bud(pts[int(15.5 / 0.4)], 90 - s * 12, 3.4, 2.1))
-        mots.append(curl(pts[int(24 / 0.4)] + np.array([0, -1.6]), 1.6, 90, 1.1, -s))
+            mots.append(leaf(q, (50 if up > 0 else -50) if s > 0 else (130 if up > 0 else 230), 4.4, 2.5, veins=3))
+        mots.append(bud(pts[int(12 / 0.4)], 90 - s * 12, 3.0, 1.9))
     z = P3.intersection(box(-X, y3a + FR, X, y3t))
     for p, d in (((-X, y3a), vL), ((X, y3a), vR)):
         p = np.array(p, float); n0 = np.array([-d[1], d[0]])
@@ -532,44 +531,33 @@ def layered(mots):
 
 
 def spray(s):
-    """one of the two mirrored sprays (s = +1 right, -1 left): a scrolling stem
-    rising from the lower corner, a big rose, an open flower, buds, many leaves
-    and tendrils, arcing toward the closure stud"""
-    S = lambda x, y: np.array([s * x, y])
+    """one of the two mirrored sprays (s = +1 right, -1 left), sized for the
+    125 mm page: a scrolling stem rising from the lower corner to one big rose,
+    buds, broad leaves and a tendril, arcing toward the closure stud.
+    Drawn on the old 165 mm layout and scaled by K; thread widths are not scaled."""
+    K = 0.758
+    S = lambda x, y: K * np.array([s * x, y])
     A = lambda a: a if s > 0 else 180 - a
     mots = []
-    # flowers first (they lie on top)
-    mots.append(big_rose(S(41, 44.5), 13.5, rot=A(100)))
-    mots.append(open_flower(S(19.5, 60.5), 7.4, rot=A(120)))
-    mots.append(bud(S(56.5, 63.5), A(70), 6.0, 4.2))
-    mots.append(bud(S(23, 26.5), A(200), 5.5, 3.8))
-    mots.append(bud(S(9.5, 64), A(160), 4.6, 3.2))
+    mots.append(big_rose(S(41, 44.5), 13.5 * K, rot=A(100)))
+    mots.append(bud(S(20.5, 60.5), A(150), 6.0 * K, 4.2 * K))
+    mots.append(bud(S(56.5, 63.5), A(70), 5.6 * K, 4.0 * K))
+    mots.append(bud(S(23, 26.5), A(200), 5.5 * K, 3.8 * K))
     # leaves
-    mots.append(big_leaf(S(51, 29), A(28), 13.0, 7.6, bend=0.10 * s))
-    mots.append(big_leaf(S(45, 27.5), A(-158), 11.0, 6.5, bend=-0.10 * s))
-    mots.append(big_leaf(S(31, 54), A(150), 9.5, 5.7, bend=-0.08 * s))
-    mots.append(big_leaf(S(53, 51), A(60), 9.5, 5.7, bend=0.10 * s))
-    mots.append(big_leaf(S(27, 61), A(80), 7.5, 4.6, bend=-0.08 * s))
-    mots.append(big_leaf(S(12.5, 57), A(-120), 6.5, 4.1, bend=0.10 * s))
-    mots.append(big_leaf(S(34, 30), A(160), 7.0, 4.3, bend=0.10 * s))
-    # stems: main scroll from the lower corner up to the rose, on over it toward the centre
-    # leafy side sprays
+    mots.append(big_leaf(S(51, 29), A(28), 13.0 * K, 7.6 * K, bend=0.10 * s))
+    mots.append(big_leaf(S(45, 27.5), A(-158), 11.0 * K, 6.5 * K, bend=-0.10 * s))
+    mots.append(big_leaf(S(31, 54), A(150), 9.5 * K, 5.7 * K, bend=-0.08 * s))
+    mots.append(big_leaf(S(53, 51), A(60), 9.5 * K, 5.7 * K, bend=0.10 * s))
+    # stems
     st1 = bez(S(48, 27.5), S(40, 25), S(32, 24), S(23, 26.5), 24)
-    mots += leaflets(st1, [5, 10, 15], 4.6, 3.6)
-    st2 = bez(S(50, 52), S(52, 56), S(54.5, 60), S(56.5, 63.5), 16)
-    mots += leaflets(st2, [5, 10], 4.2, 3.2, -1)
+    mots += leaflets(st1, [8, 15], 4.6 * K, 3.6 * K)
     st3 = bez(S(56, 22), S(60, 26), S(62, 31), S(61.5, 37), 16)
-    mots.append(scroll(st3, 0.6)); mots += leaflets(st3, [5, 9, 13], 4.2, 3.2)
-    st4 = bez(S(24, 60.5), S(28, 64), S(33, 66.5), S(38, 66.5), 16)
-    mots.append(scroll(st4, 0.6)); mots += leaflets(st4, [5, 9, 13], 4.0, 3.0, -1)
+    mots.append(scroll(st3, 0.6)); mots += leaflets(st3, [8], 4.2 * K, 3.2 * K)
     mots.append(scroll(bez(S(62, 18.5), S(55, 22), S(50, 27), S(46, 34), 30)))
-    mots.append(scroll(bez(S(31, 52), S(27, 58.5), S(22, 61), S(19.5, 60.5), 20), HEAVY * 0.85))
-    mots.append(scroll(bez(S(19.5, 60.5), S(15, 63.5), S(12, 64.5), S(9.5, 64), 16), 0.7))
+    mots.append(scroll(bez(S(31, 52), S(28, 57), S(24, 60), S(20.5, 60.5), 20), HEAVY * 0.85))
     mots.append(scroll(bez(S(50, 52), S(52, 56), S(54.5, 60), S(56.5, 63.5), 16), 0.7))
     mots.append(scroll(bez(S(48, 27.5), S(40, 25), S(32, 24), S(23, 26.5), 24), 0.7))
-    mots.append(tendril(S(25.5, 25.8), A(185), 2.6, -s))
-    mots.append(tendril(S(57, 34), A(70), 2.4, s))
-    mots.append(tendril(S(14, 66.2), A(170), 1.9, s))
+    mots.append(tendril(S(25.5, 25.8), A(185), 2.2, -s))
     return mots
 
 
@@ -581,7 +569,7 @@ def front():
 
 # ======================= assemble =======================
 def build():
-    threads, cords, lace_zone = [], [], []
+    threads, cords, lace_zone, nets = [], [], [], []
     for spec in [border(r) for r in runs] + [corner(c) for c in corners] + [flap(), front()]:
         mots, zone, footing, (org, ang) = spec
         zone = zone.intersection(BODY).difference(SOLID)
@@ -591,19 +579,74 @@ def build():
         net = honeycomb(zone.difference(area.buffer(-0.05)), NET_P, NET_W, org, ang)
         threads += [th, net]; cords.append(cd)
         if footing is not None:
-            f = footing.intersection(BODY).difference(SOLID); threads.append(f); cords.append(f)
-        lace_zone.append(zone)
+            f = footing.intersection(BODY).difference(SOLID); threads.append(f)   # flat: cordonnet only on motifs
+        lace_zone.append(zone); nets.append((zone, org, ang))
     # the scalloped edge thread and picots
     LZ = U(*lace_zone)
     edge = ring(BODY, EDGE).intersection(LZ.buffer(0.5))
     threads += [edge, PICOTS]; cords.append(edge)
     mat = U(*threads, SOLID)
-    # fill openings too small to print
-    openings = BODY.difference(mat)
-    openings = openings.buffer(-MIN_OPEN, join_style=2).buffer(MIN_OPEN, join_style=2)
-    sheet = U(BODY.difference(openings), PICOTS).buffer(0)
-    cord = U(*cords).intersection(sheet.buffer(-0.02))
+    sheet = printable(mat, nets)
+    cord = U(*cords).intersection(sheet.buffer(-0.02)).difference(circ(STUD, SR + 1.0, 64))   # medallion lies flat
+    cord = cord.buffer(-CORD_MIN / 2, join_style=1).buffer(CORD_MIN / 2, join_style=1)   # no raised slivers
+    cord = U(*[p for p in parts(cord) if p.area > 0.25])                               # no raised specks
     return sheet, cord
+
+
+# ======================= printability (0.4 mm nozzle, 0.2 mm layers) =======================
+MAT_MIN = 0.4     # narrowest thread the nozzle lays cleanly (Arachne drops < ~0.34)
+CORD_MIN = 0.4    # narrowest raised cordonnet
+SLOT_W, SLOT_L = 1.0, 6.0   # openings narrower than SLOT_W and longer than SLOT_L read as cracks: filled
+
+
+def parts(g):
+    return [p for p in (g.geoms if hasattr(g, "geoms") else [g]) if not p.is_empty]
+
+
+def printable(mat, nets):
+    """make the sheet print cleanly with a 0.4 mm nozzle:
+    - voids that no net reached (zone seams) get ground net
+    - long narrow cracks are closed into a solid footing
+    - threads narrower than MAT_MIN: bridges between thicker threads are widened,
+      dangling slivers are trimmed
+    - openings narrower than 2*MIN_OPEN are filled"""
+    sheet = U(mat.intersection(BODY), PICOTS)
+    for _ in range(2):
+        holes = BODY.difference(sheet)
+        fill = []
+        for h in parts(holes):
+            if not h.buffer(-1.2).is_empty:                       # unfilled void (inscribed > 2.4 mm)
+                c = h.representative_point()
+                zone, org, ang = next(((z, o, a) for z, o, a in nets if z.contains(c)), (BODY, (0, 0), 0))
+                fill.append(honeycomb(h.buffer(NET_W), NET_P, NET_W, org, ang).intersection(h.buffer(NET_W / 2)))
+            elif h.buffer(-SLOT_W / 2).is_empty:
+                r = h.minimum_rotated_rectangle
+                xs, ys = r.exterior.coords.xy
+                L = max(math.hypot(xs[1] - xs[0], ys[1] - ys[0]), math.hypot(xs[2] - xs[1], ys[2] - ys[1]))
+                if L > SLOT_L:
+                    fill.append(h.buffer(0.02))                   # crack -> solid footing
+        sheet = U(sheet, *fill).intersection(BODY.buffer(0))
+        sheet = U(sheet, PICOTS)
+        # thin material
+        r = MAT_MIN / 2
+        core = sheet.buffer(-r, join_style=1).buffer(r, join_style=1)
+        thin = sheet.difference(core)
+        add, cut = [], []
+        for t in parts(thin):
+            if t.area < 1e-4:
+                continue
+            touch = t.buffer(0.03).intersection(core)
+            if len(parts(touch)) >= 2:
+                add.append(t.buffer(0.12))                        # bridge: widen
+            else:
+                cut.append(t.buffer(0.005))                       # dangling sliver: trim
+        sheet = U(sheet.difference(U(*cut)), *add).intersection(BODY.buffer(0))
+        sheet = U(sheet, PICOTS)
+        # openings too small to print
+        holes = BODY.difference(sheet)
+        holes = holes.buffer(-MIN_OPEN, join_style=2).buffer(MIN_OPEN, join_style=2)
+        sheet = U(BODY.difference(holes), PICOTS).buffer(0)
+    return sheet
 
 
 def svg(geom, path):
