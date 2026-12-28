@@ -35,6 +35,6 @@ Sliced in OrcaSlicer 2.5.4:
 
 - **Accelerations (mm/s²):** default 1500, outer wall 1000, first layer 500, travel 2500.
 - **Retraction:** 0.8 mm at 30 mm/s, no Z-hop. Avoid crossing walls on.
-- **Cooling:** part fan 40 %.
+- **Cooling:** part fan 60 % minimum, 80 % maximum, off for the first layer. Slow down when a layer takes under 10 s, with a minimum speed of 10 mm/s.
 - **Orientation:** lettering side face down on the bed.
 - **Removal:** let the bed cool, then peel slowly from a corner. Use a glue stick on smooth PEI or glass.
