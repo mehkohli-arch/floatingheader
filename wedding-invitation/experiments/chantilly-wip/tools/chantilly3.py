@@ -106,6 +106,35 @@ def grille(region, ang, pitch=GRILLE_P, w=GRILLE_W, origin=(0, 0)):
     return MultiLineString(segs).buffer(w / 2, cap_style=2, join_style=2).intersection(region)
 
 
+HS_OPEN, HS_DENSE = 1.5, 1.22     # half-stitch net pitch: open (tips) / dense (bases), 0.45 threads
+
+
+def halfstitch(region, ang, pitch=HS_OPEN, w=GRILLE_W, origin=(0, 0)):
+    """half-stitch as it looks in Chantilly: a close lozenge net (two thread
+    families crossing at 84 deg), much finer than the honeycomb ground, so a
+    motif reads as a shaded, cloth-like area. Openings = pitch - w (>= 0.7)."""
+    if region.is_empty:
+        return Polygon()
+    return U(grille(region, ang + 42, pitch, w, origin), grille(region, ang - 42, pitch, w, origin))
+
+
+def shaded(piece, c, ang, r_split, origin=None):
+    """dense half-stitch near the base (inside r_split of c), open toward the tip,
+    with a fine contour thread marking the change (Chantilly shading lines)"""
+    origin = c if origin is None else origin
+    if piece.is_empty:
+        return Polygon()
+    inner = circ(c, r_split, 64)
+    a, b = piece.intersection(inner), piece.difference(inner)
+    line = inner.exterior.buffer(DETAIL / 2).intersection(piece)
+    return U(halfstitch(a, ang, HS_DENSE, origin=origin), halfstitch(b, ang, HS_OPEN, origin=origin), line)
+
+
+def solid_if_narrow(piece, fill):
+    """too narrow for a net: dense toile (solid), as lace makers do"""
+    return piece.buffer(0.02) if piece.buffer(-0.5).is_empty else fill
+
+
 # ======================= motifs =======================
 class Motif:
     """area: the motif's footprint (the ground net stays out of it)
@@ -151,7 +180,8 @@ def flower(c, R, n=5, rot=90, fill=True):
     m.threads.append(outl); m.cord.append(outl)
     for k, p in enumerate(pets):
         a = rot + k * 360 / n
-        m.threads.append(grille(p.intersection(wedge(a)).buffer(-CORD * 0.7), a, origin=c))
+        pc = p.intersection(wedge(a)).buffer(-CORD * 0.7)
+        m.threads.append(solid_if_narrow(pc, shaded(pc, c, a, R * 0.55) if R >= 6 else halfstitch(pc, a, HS_DENSE, origin=c)))
     m.threads.append(heart.buffer(CORD * 1.1))   # solid toile heart
     return m
 
@@ -169,10 +199,7 @@ def leaf(base, ang, L, W, veins=4):
     nrm = dirv(ang + 90)
     for s in (-1, 1):
         half = inner.intersection(Polygon([base - d * 50, base + d * 50, base + d * 50 + nrm * s * 50, base - d * 50 + nrm * s * 50]))
-        if half.buffer(-0.7).is_empty:      # too narrow for half-stitch: dense toile
-            m.threads.append(half.buffer(0.05))
-        else:
-            m.threads.append(grille(half, ang + s * 48, origin=base))
+        m.threads.append(solid_if_narrow(half, halfstitch(half, ang, HS_DENSE if s < 0 else HS_OPEN, origin=base)))
     return m
 
 
@@ -182,7 +209,7 @@ def bud(base, ang, L=3.6, W=2.2):
     m.area.append(poly)
     o = ring(poly, CORD); m.threads.append(o); m.cord.append(o)
     inner = poly.buffer(-CORD * 0.7)
-    m.threads.append(inner.buffer(0.05) if inner.buffer(-0.7).is_empty else grille(inner, ang, origin=base))
+    m.threads.append(solid_if_narrow(inner, halfstitch(inner, ang, HS_DENSE, origin=base)))
     for s in (-1, 1):   # sepals
         m.threads.append(stroke(bez(base, base + dirv(ang + s * 30) * L * 0.3, base + dirv(ang + s * 20) * L * 0.5,
                                     base + dirv(ang + s * 14) * L * 0.62, 10), DETAIL))
@@ -212,8 +239,8 @@ def rose(c, R):
     for k in range(6):
         a = 120 + k * 60
         m.threads.append(stroke(bez(c + dirv(a) * R * 0.5, c + dirv(a + 8) * R * 0.7, c + dirv(a + 4) * R * 0.85, c + dirv(a) * R * 1.0, 10), DETAIL).intersection(outer))
-    m.threads.append(grille(outer.difference(inner.buffer(0.2)).buffer(-CORD * 0.6), 90, origin=c))
-    m.threads.append(grille(inner.difference(heart.buffer(0.2)).buffer(-CORD * 0.6), 0, origin=c))
+    m.threads.append(halfstitch(outer.difference(inner.buffer(0.2)).buffer(-CORD * 0.6), 90, HS_OPEN, origin=c))
+    m.threads.append(halfstitch(inner.difference(heart.buffer(0.2)).buffer(-CORD * 0.6), 90, HS_DENSE, origin=c))
     sp = [c + dirv(90 + t * 300) * R * (0.04 + 0.025 * t) for t in np.linspace(0, 5.2, 80)]
     m.threads.append(stroke(sp, DETAIL).intersection(heart.buffer(-0.2)))
     for k in range(5):   # inner cup centre lines
@@ -366,36 +393,189 @@ def flap():
     return mots, z, None, ((0, 0), 0)
 
 
-def sprig(c, tilt, side):
-    """a Chantilly spray: flower nodding on a curved stem, a pair of leaves and a bud"""
+HEAVY = 0.9     # heavy cordonnet for the big front motifs
+
+
+def wavy_petal(c, ang, L, W, waves=3, amp=0.06, n=48):
+    """a broad petal whose outer edge ripples (a peony / rose petal)"""
+    c = np.array(c, float); base = round_petal(c, ang, L, W, n)
+    pts = []
+    for x, y in base.exterior.coords[:-1]:
+        v = np.array([x, y]) - c; r = np.linalg.norm(v)
+        if r > 0.45 * L:
+            th = math.atan2(v[1], v[0]) - math.radians(ang)
+            k = (r - 0.45 * L) / (0.55 * L)
+            v = v * (1 + amp * k * math.cos(th * waves * 2.6))
+        pts.append(tuple(c + v))
+    return Polygon(pts).buffer(0)
+
+
+def cut_lines(pieces, w):
+    """one centred cordonnet along every piece's outline (shared edges drawn once)"""
+    return U(*[p.boundary.buffer(w / 2, resolution=6) for p in pieces if not p.is_empty])
+
+
+def big_rose(c, R, rot=90):
+    """large Chantilly rose / peony: two layers of wavy, overlapping petals and a
+    cupped heart. Every petal is outlined in heavy cordonnet and filled with
+    half-stitch net, dense at its base and opening toward the rippled edge."""
     c = np.array(c, float); m = Motif()
-    down = tilt - 90                                   # stem direction from the flower
-    base = c + dirv(down) * 5.0
-    end = c + dirv(down - side * 18) * 13.5
-    stem = bez(base, base + dirv(down) * 3.5, end - dirv(down - side * 40) * 3.5, end, 20)
-    m.add(vine(stem, 0.65))
-    m.add(flower(c, 6.0, 5, rot=tilt + 90 + side * 8))
-    p = stem[9]
-    m.add(leaf(p, down + 180 + side * 62, 7.2, 4.5))
-    q = stem[14]
-    m.add(leaf(q, down + 180 - side * 70, 6.6, 4.2))
-    # side shoot with a bud
-    b0 = stem[12]; bd = down + side * 75; b1 = b0 + dirv(bd) * 5.0
-    m.add(vine(bez(b0, b0 + dirv(down + side * 30) * 2.0, b1 - dirv(bd + side * 25) * 2.0, b1, 12), 0.55))
-    m.add(bud(b1, bd + side * 15, 3.8, 2.5))
+    outer = [wavy_petal(c + dirv(rot + k * 72) * R * 0.1, rot + k * 72, R * 0.92, R * 0.62, amp=0.07) for k in range(5)]
+    mid = [wavy_petal(c, rot + 36 + k * 72, R * 0.66, R * 0.46, amp=0.06) for k in range(5)]
+    cup = U(*[circ(c + dirv(rot + 18 + k * 72) * R * 0.17, R * 0.2, 32) for k in range(5)])
+    heart = circ(c, R * 0.12, 32)
+    M = U(*mid); C = cup
+    vis = []
+    for k in range(5):        # each petal tucks under its neighbour, then under the inner layer
+        vis.append(('o', rot + k * 72, outer[k].difference(outer[(k + 1) % 5]).difference(M)))
+    for k in range(5):
+        vis.append(('m', rot + 36 + k * 72, mid[k].difference(mid[(k + 1) % 5]).difference(C)))
+    vis.append(('c', rot, C.difference(heart)))
+    area = U(*outer, M, C)
+    m.area.append(area)
+    cord = cut_lines([p for _, _, p in vis] + [heart], HEAVY).intersection(area.buffer(HEAVY / 2))
+    m.threads.append(cord); m.cord.append(cord)
+    for kind, a, p in vis:
+        inner = p.buffer(-HEAVY * 0.55)
+        if kind == 'o':
+            fill = shaded(inner, c, a, R * 0.62)
+        elif kind == 'm':
+            fill = shaded(inner, c, a, R * 0.42)
+        else:
+            fill = halfstitch(inner, rot, HS_DENSE, origin=c)
+        m.threads.append(solid_if_narrow(inner, fill))
+    m.threads.append(heart.buffer(0.05))                 # toile heart
+    for k in range(5):                                   # stamens: short detail threads round the heart
+        a = rot + 18 + k * 72
+        m.threads.append(stroke([c + dirv(a) * R * 0.13, c + dirv(a) * R * 0.3], DETAIL).intersection(cup))
     return m
+
+
+def open_flower(c, R, rot=90):
+    """a smaller five-petal flower with wavy petals (same net + heavy cordonnet)"""
+    c = np.array(c, float); m = Motif()
+    pets = [wavy_petal(c + dirv(rot + k * 72) * R * 0.12, rot + k * 72, R * 0.9, R * 0.66, amp=0.06) for k in range(5)]
+    heart = circ(c, R * 0.22, 32)
+    vis = [pets[k].difference(pets[(k + 1) % 5]).difference(heart) for k in range(5)]
+    area = U(*pets, heart); m.area.append(area)
+    cord = cut_lines(vis + [heart], HEAVY).intersection(area.buffer(HEAVY / 2))
+    m.threads.append(cord); m.cord.append(cord)
+    for k, p in enumerate(vis):
+        inner = p.buffer(-HEAVY * 0.55)
+        m.threads.append(solid_if_narrow(inner, shaded(inner, c, rot + k * 72, R * 0.55)))
+    m.threads.append(heart.buffer(-HEAVY * 0.4).buffer(0.02))
+    return m
+
+
+def big_leaf(base, ang, L, W, bend=0.0):
+    """a long curved leaf: heavy outline, raised midrib, half-stitch each side
+    (darker on one side, as Chantilly shades its leaves), a few vein threads"""
+    base = np.array(base, float); m = Motif(); d = dirv(ang); nrm = dirv(ang + 90)
+    tip = base + d * L + nrm * bend * L
+    n = 30
+    left = bez(base, base + d * L * 0.2 + nrm * W * 1.05, tip - d * L * 0.3 + nrm * (W * 0.8 + bend * L * 0.6), tip, n)
+    right = bez(tip, tip - d * L * 0.3 + nrm * (-W * 0.8 + bend * L * 0.6), base + d * L * 0.2 - nrm * W * 1.05, base, n)
+    poly = Polygon(np.vstack([left, right[1:]])).buffer(0)
+    rib = bez(base, base + d * L * 0.3, tip - d * L * 0.3 + nrm * bend * L * 0.5, tip, 24)
+    m.area.append(poly)
+    ribs = stroke(rib, DETAIL + 0.15).intersection(poly)
+    o = U(poly.boundary.buffer(HEAVY / 2, resolution=6), ribs)
+    m.threads.append(o); m.cord.append(o)
+    inner = poly.buffer(-HEAVY * 0.55)
+    # one half-stitch net across the leaf, shaded denser toward the stalk; the midrib lies over it
+    m.threads.append(solid_if_narrow(inner, halfstitch(inner, ang, HS_OPEN, origin=base)))
+    for t in (0.35, 0.55, 0.75):                        # vein threads
+        p = rib[int(t * 23)]
+        for sd in (-1, 1):
+            m.threads.append(stroke([p, p + dirv(ang + sd * 50) * W * 0.55], DETAIL * 0.9).intersection(poly.buffer(-HEAVY * 0.5)))
+    return m
+
+
+def scroll(pts, w=HEAVY):
+    m = Motif(); s_ = stroke(pts, w); m.threads.append(s_); m.cord.append(s_); m.area.append(s_.buffer(0.1))
+    return m
+
+
+def tendril(start, ang, r, sense, turns=1.6):
+    """a spiralling tendril, ending in a tight curl"""
+    start = np.array(start, float); pts = []
+    cen = start + dirv(ang + sense * 90) * r
+    a0 = ang - sense * 90
+    for t in np.linspace(0, turns, 60):
+        pts.append(cen + dirv(a0 + sense * t * 360) * r * (1 - 0.55 * t / turns))
+    m = Motif(); s_ = stroke(pts, DETAIL + 0.1); m.threads.append(s_); m.cord.append(s_); m.area.append(s_.buffer(0.1))
+    return m
+
+
+def leaflets(pts, idx, L, W, flip=1):
+    """small half-stitch leaves set alternately along a stem (the fine leafy
+    sprays that fill out Chantilly bouquets)"""
+    out = []
+    for j, i in enumerate(idx):
+        p, q = pts[i], pts[min(i + 1, len(pts) - 1)]
+        t = math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))
+        side = flip if j % 2 == 0 else -flip
+        out.append(leaf(p, t + side * 48, L, W))
+    return out
+
+
+def layered(mots):
+    """stack motifs: each one lies over those after it in the list"""
+    out = Motif(); cover = Polygon()
+    for mt in mots:
+        a = U(*mt.area)
+        out.area.append(a)
+        out.threads += [t.difference(cover) for t in mt.threads]
+        out.cord += [t.difference(cover) for t in mt.cord]
+        cover = U(cover, a.buffer(0.15))
+    return out
+
+
+def spray(s):
+    """one of the two mirrored sprays (s = +1 right, -1 left): a scrolling stem
+    rising from the lower corner, a big rose, an open flower, buds, many leaves
+    and tendrils, arcing toward the closure stud"""
+    S = lambda x, y: np.array([s * x, y])
+    A = lambda a: a if s > 0 else 180 - a
+    mots = []
+    # flowers first (they lie on top)
+    mots.append(big_rose(S(41, 44.5), 13.5, rot=A(100)))
+    mots.append(open_flower(S(19.5, 60.5), 7.4, rot=A(120)))
+    mots.append(bud(S(56.5, 63.5), A(70), 6.0, 4.2))
+    mots.append(bud(S(23, 26.5), A(200), 5.5, 3.8))
+    mots.append(bud(S(9.5, 64), A(160), 4.6, 3.2))
+    # leaves
+    mots.append(big_leaf(S(51, 29), A(28), 13.0, 7.6, bend=0.10 * s))
+    mots.append(big_leaf(S(45, 27.5), A(-158), 11.0, 6.5, bend=-0.10 * s))
+    mots.append(big_leaf(S(31, 54), A(150), 9.5, 5.7, bend=-0.08 * s))
+    mots.append(big_leaf(S(53, 51), A(60), 9.5, 5.7, bend=0.10 * s))
+    mots.append(big_leaf(S(27, 61), A(80), 7.5, 4.6, bend=-0.08 * s))
+    mots.append(big_leaf(S(12.5, 57), A(-120), 6.5, 4.1, bend=0.10 * s))
+    mots.append(big_leaf(S(34, 30), A(160), 7.0, 4.3, bend=0.10 * s))
+    # stems: main scroll from the lower corner up to the rose, on over it toward the centre
+    # leafy side sprays
+    st1 = bez(S(48, 27.5), S(40, 25), S(32, 24), S(23, 26.5), 24)
+    mots += leaflets(st1, [5, 10, 15], 4.6, 3.6)
+    st2 = bez(S(50, 52), S(52, 56), S(54.5, 60), S(56.5, 63.5), 16)
+    mots += leaflets(st2, [5, 10], 4.2, 3.2, -1)
+    st3 = bez(S(56, 22), S(60, 26), S(62, 31), S(61.5, 37), 16)
+    mots.append(scroll(st3, 0.6)); mots += leaflets(st3, [5, 9, 13], 4.2, 3.2)
+    st4 = bez(S(24, 60.5), S(28, 64), S(33, 66.5), S(38, 66.5), 16)
+    mots.append(scroll(st4, 0.6)); mots += leaflets(st4, [5, 9, 13], 4.0, 3.0, -1)
+    mots.append(scroll(bez(S(62, 18.5), S(55, 22), S(50, 27), S(46, 34), 30)))
+    mots.append(scroll(bez(S(31, 52), S(27, 58.5), S(22, 61), S(19.5, 60.5), 20), HEAVY * 0.85))
+    mots.append(scroll(bez(S(19.5, 60.5), S(15, 63.5), S(12, 64.5), S(9.5, 64), 16), 0.7))
+    mots.append(scroll(bez(S(50, 52), S(52, 56), S(54.5, 60), S(56.5, 63.5), 16), 0.7))
+    mots.append(scroll(bez(S(48, 27.5), S(40, 25), S(32, 24), S(23, 26.5), 24), 0.7))
+    mots.append(tendril(S(25.5, 25.8), A(185), 2.6, -s))
+    mots.append(tendril(S(57, 34), A(70), 2.4, s))
+    mots.append(tendril(S(14, 66.2), A(170), 1.9, s))
+    return mots
 
 
 def front():
     z = box(-X + LW, LW, X - LW, y1b - FR)
-    mots = []
-    for j, y in enumerate(np.arange(LW + 15, y1b - FR - 9, 24.0)):
-        for i, x in enumerate([-32.0, 0.0, 32.0] if j % 2 == 0 else [-48.0, -16.0, 16.0, 48.0]):
-            c = np.array([x, y + 2])
-            if SOLID.distance(Point(c)) < 11:
-                continue
-            side = 1 if (i + j) % 2 else -1
-            mots.append(sprig(c, side * 16, side))
+    mots = [layered(spray(1)), layered(spray(-1))]
     return mots, z, None, ((0, 0), 0)
 
 
